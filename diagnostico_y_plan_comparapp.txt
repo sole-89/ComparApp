@@ -1,0 +1,57 @@
+*DIAGNÓSTICO INICIAL Y PLAN DE TRABAJO - COMPARAPP (SUMATIVA N.° 3)*
+Asignatura: Ingeniería de Software (TI3V43) - INACAP Puente Alto
+
+---
+*1. ESTADO ACTUAL DEL PROYECTO*
+- Plataforma real implementada: Android nativo en Kotlin (2.2.10) con Jetpack Compose, arquitectura MVVM + Repository, base de datos local Room (SQLite) y cliente REST Retrofit/OkHttp/Moshi hacia Open Food Facts API.
+- Escáner: CameraX + ML Kit Barcode Scanning (EAN-13, EAN-8, UPC-A).
+- Compilación actual: El proyecto compila correctamente (BUILD SUCCESSFUL).
+- Diferencia clave vs. Sumativa N.° 2: El informe anterior proyectaba Flutter + Node.js/Express + PostgreSQL, pero el prototipo real está construido en Android nativo + Room + Open Food Facts. Habrá que actualizar los 6 diagramas UML para que reflejen el código real.
+
+---
+*2. QUÉ FUNCIONA HOY*
+- Escaneo de códigos EAN-13, EAN-8 y UPC-A con cámara e ingreso manual.
+- Búsqueda local en Room y consulta a Open Food Facts API si el código no está en el catálogo local.
+- Comparación de precios ordenada de menor a mayor, resaltado en verde del menor precio, cálculo de ahorro potencial ($ CLP) y fecha de actualización.
+- Registro manual de productos y precios, e historial de comparaciones.
+
+---
+*3. QUÉ ESTÁ INCOMPLETO Y QUÉ ERRORES EXISTEN*
+*Incompleto respecto a requerimientos:*
+- RF03 (Búsqueda manual >= 3 caracteres): Actualmente busca desde 1 carácter sin exigir ni avisar el mínimo de 3.
+- RF08 (Producto no encontrado): Al fallar el escaneo, el diálogo solo permite "Registrar Producto" o "Cancelar", pero no redirige a la búsqueda manual por texto.
+- Transparencia de datos simulados: La app genera precios simulados locales sin mostrar un aviso visible de que son precios referenciales de demostración.
+- RNF01 (Rendimiento <= 2 s): Los timeouts de Retrofit están en 30 segundos.
+- Testing: No existe ninguna prueba unitaria ni de integración (0 archivos en src/test o src/androidTest).
+
+*Errores y vulnerabilidades detectadas:*
+- Bug de duplicación de precios: generarPreciosSimuladosSiVacios() inserta 5 precios nuevos cada vez que se selecciona un producto, sin verificar si ya tiene precios registrados.
+- Bug de corrutinas (Flow): Las búsquedas y selección de productos lanzan colectores Flow sin cancelar el anterior, acumulando suscripciones en memoria.
+- Validación débil de entradas: El ingreso manual de código de barras no valida formato ni dígito verificador EAN-13/EAN-8/UPC-A antes de enviarlo a la API.
+- Seguridad (OWASP / Ley 19.628 y 21.663):
+  * Contraseña demo en texto plano ("123456") en ComparAppDatabase.kt.
+  * android:allowBackup="true" en AndroidManifest.xml (permite extraer la BD sin cifrar).
+  * Falta network_security_config.xml (cleartextTrafficPermitted="false", TLS 1.2+).
+  * HttpLoggingInterceptor activo en Level.BASIC sin distinguir debug/release.
+
+---
+*4. PLAN DE TRABAJO POR ETAPAS (PARA APROBAR Y COMENZAR)*
+
+*Etapa 1 - Corrección de bugs y completitud funcional:*
+- Evitar duplicación de precios simulados y cancelar colectores Flow previos en ComparacionViewModel.
+- Implementar mínimo 3 caracteres en búsqueda manual (RF03) y botón directo a búsqueda manual cuando un código no se encuentra (RF08).
+- Mostrar aviso claro en pantalla de que los precios precargados/generados son referenciales de demostración.
+
+*Etapa 2 - Seguridad Informática (OWASP + Normativa Chilena):*
+- Validador estricto de códigos de barras (EAN-13, EAN-8, UPC-A con dígito verificador) y sanitización de entradas.
+- Configurar allowBackup="false", network_security_config.xml (sin tráfico cleartext, TLS 1.2+) y hash SHA-256 para la credencial demo.
+
+*Etapa 3 - Testing y Corrección:*
+- Crear y ejecutar pruebas unitarias reales con JUnit (./gradlew test) sobre validaciones, cálculo de ahorro, ordenamiento, búsqueda y manejo de errores.
+- Documentar la matriz de pruebas con resultados reales y correcciones aplicadas.
+
+*Etapa 4 - Diagramas UML actualizados:*
+- Actualizar los 6 diagramas UML (Casos de Uso, Clases, Secuencia, Estados, Componentes, Despliegue) en formato editable para reflejar la arquitectura real en Android/Kotlin/Room/OpenFoodFacts.
+
+*Etapa 5 - Informe Técnico PDF (10 a 20 páginas) y Revisión con Rúbrica:*
+- Redactar el informe técnico completo (SaaS/IaaS/Cloud, confiabilidad/ética/leyes, OWASP, ISO 27000, UML, testing, APA 7) y validar cada criterio para apuntar al nivel Destacado (7 pts).
